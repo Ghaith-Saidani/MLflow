@@ -1,14 +1,8 @@
-# Ignore Python virtual environments and cache files
-venv/
+venv*/
+mlops_env/
+test_env/
 __pycache__/
-
-# Ignore large datasets and artifacts
-*.csv
-*.log
-mlflow.db
 mlruns/
-
-# Ignore Git and OS metadata files
+mlartifacts/
+*.log
 .git/
-.DS_Store
-

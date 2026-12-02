@@ -4,8 +4,8 @@ services:
     image: docker.elastic.co/elasticsearch/elasticsearch:7.10.0
     environment:
       - discovery.type=single-node
-      - ELASTIC_PASSWORD=MyS3cureP@ssw0rd2025!  # Change this to a secure password
-      - ELASTICSEARCH_PASSWORD=MyS3cureP@ssw0rd2025!  # Ensure the same password for consistency
+      - ELASTIC_PASSWORD=${ELASTIC_PASSWORD:-changeme}
+      - ELASTICSEARCH_PASSWORD=${ELASTIC_PASSWORD:-changeme}
     networks:
       - elk
     ports:
@@ -18,7 +18,7 @@ services:
     image: docker.elastic.co/kibana/kibana:7.10.0
     environment:
       - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
-      - ELASTICSEARCH_PASSWORD=MyS3cureP@ssw0rd2025!  # Ensure this matches the password for Elasticsearch
+      - ELASTICSEARCH_PASSWORD=${ELASTIC_PASSWORD:-changeme}
     networks:
       - elk
     ports:

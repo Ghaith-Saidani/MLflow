@@ -1,140 +1,87 @@
-# End-to-End MLOps Pipeline with MLflow
+# Customer Churn Prediction — End-to-End MLOps Pipeline
 
-[![Python](https://img.shields.io/badge/Python-3.9%2B-blue)](https://python.org)
-[![MLflow](https://img.shields.io/badge/MLflow-2.17%2B-orange)](https://mlflow.org)
-[![Docker](https://img.shields.io/badge/Docker-Ready-blue?logo=docker)](https://docker.com)
-[![License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
+[![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](https://python.org)
+[![MLflow](https://img.shields.io/badge/MLflow-tracking%20%26%20registry-0194E2?logo=mlflow&logoColor=white)](https://mlflow.org)
+[![FastAPI](https://img.shields.io/badge/FastAPI-serving-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
+[![Docker](https://img.shields.io/badge/Docker-ready-2496ED?logo=docker&logoColor=white)](https://docker.com)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 
-This repository provides a **complete, production-ready MLOps template** using **MLflow** as the central platform. It demonstrates an end-to-end machine learning workflow — from experiment tracking to model registry, serving, monitoring, logging, and interactive inference — all containerized and orchestrated with Docker Compose. 
+Predicts which telecom customers are likely to leave, and takes the model all the way from
+raw data to a served, monitored API: data preparation, training with experiment tracking,
+model registry, REST API, Streamlit demo, logging and CI.
 
-[Image of MLOps pipeline components]
+**Results:** Random Forest with SMOTEENN class rebalancing, **ROC-AUC 0.89 · F1-score 0.84**.
 
+## What's inside
 
-The example use case is a **Customer Churn Prediction** model trained on the classic `Churn_Modelling.csv` dataset.
+| Step | Tooling | Where |
+|---|---|---|
+| Data preparation (scaling, PCA, rebalancing with SMOTEENN) | Pandas, Scikit-learn, imbalanced-learn | `model_pipeline.py` |
+| Training and evaluation, logged to MLflow (params, metrics, artifacts, model registry) | MLflow, SQLite backend | `main.py` |
+| Prediction and retraining API | FastAPI (`POST /predict`, `POST /retrain`) | `app.py` |
+| Prediction history | SQLite | `db_utils.py` |
+| Interactive demo | Streamlit | `streamlit_app.py` |
+| Centralized logs | Elasticsearch + Kibana | `elasticsearch_*.py`, `docker-compose.yml` |
+| Code quality and tests | black, pylint, bandit, pytest, GitHub Actions | `Makefile`, `tests/`, `.github/workflows/` |
+| Packaging | Docker, supervisord (API + MLflow UI) | `Dockerfile`, `supervisord.conf` |
 
----
+Dataset: `churn_modelling.csv` (3,333 telecom customers: usage, plans and service calls; binary target `Churn`).
 
-## Features
-
-* **MLflow Tracking & Model Registry** – Full experiment tracking, comparison, and model versioning
-* **Model Serving** – REST API (`app.py`) serving the latest registered model
-* **Interactive Demo** – Beautiful **Streamlit** app for real-time predictions
-* **Observability Stack**
-    * **Prometheus** + Node Exporter → System & application metrics
-    * **Elasticsearch** → Centralized logging (via custom Python logger)
-* **One-command Setup** – Powered by `Makefile` and `docker-compose.yml`
-* **Automated Training Pipeline** – Reproducible runs with logged parameters, metrics, and artifacts
-* **CI/CD Ready** – GitHub Actions workflow included
-
----
-
-## Tech Stack
-
-| Category | Tools / Libraries |
-| :--- | :--- |
-| **MLOps** | MLflow (Tracking + Registry + Serving) |
-| **Modeling** | Scikit-learn, Pandas, NumPy |
-| **API & Serving** | FastAPI / Flask (via `app.py`) |
-| **Frontend** | Streamlit |
-| **Containerization** | Docker + Docker Compose |
-| **Monitoring** | Prometheus, Node Exporter |
-| **Logging** | Elasticsearch (optional integration) |
-| **Database** | SQLite (MLflow backend) – easily swappable to PostgreSQL |
-| **Automation** | Makefile |
-
----
-
-## Quick Start (Recommended)
-
-### Prerequisites
-
-* Docker & Docker Compose (v2+)
-* GNU Make (optional but recommended)
-* Git
-
-### Step-by-Step
+## Quick start
 
 ```bash
-# 1. Clone the repository
-git clone [https://github.com/Ghaith-Saidani/MLflow.git](https://github.com/Ghaith-Saidani/MLflow.git)
-cd MLflow
+make setup        # create the virtual environment and install dependencies
+make prepare      # prepare the data
+make train        # train and log the run to MLflow
+make evaluate     # evaluate the model
+make test         # run the tests
 
-# 2. Start the full stack (MLflow + Prometheus + App)
-make up
-# or: docker compose up -d --build
-
-# 3. Train the model and register it in MLflow
-make run
-# This executes model_pipeline.py and logs everything to MLflow
+make mlflow       # MLflow UI      → http://127.0.0.1:5000
+make api-test     # FastAPI docs   → http://127.0.0.1:8001/docs
+make run-streamlit
 ```
-4. Access the Services
+
+Or run everything with `make all`.
+
+### Docker
+
 ```bash
-ServiceURLPurpose
-MLflow Tracking UIhttp://localhost:5000View experiments, compare runs, manage modelsModel REST APIhttp://localhost:8000/invocationsProduction inference endpointStreamlit Demo Apphttp://localhost:8501Interactive prediction dashboardPrometheushttp://localhost:9090Metrics dashboard
+make docker-build
+make docker-run
 ```
-5. Test the Deployed Model
-```Bash
-# Using the provided test script
-python test_request.py
 
-# Or via curl (example)
-curl -X POST http://localhost:8000/invocations \
-     -H "Content-Type: application/json" \
-     -d @data.json
-```
-Project Structure.
+Elasticsearch and Kibana for logs:
+
 ```bash
-├── .github/workflows/          # GitHub Actions CI/CD
-├── app.py                      # Model serving API (loads latest registered model)
-├── main.py                     # Entry point (calls model_pipeline.py)
-├── model_pipeline.py           # Full training pipeline + MLflow logging
-├── streamlit_app.py            # Interactive Streamlit dashboard
-├── test_request.py             # Simple API testing script
-├── churn_modelling.csv         # Dataset
-├── data.json                   # Sample input for inference
-├── requirements.txt            # Python dependencies
-├── Dockerfile                  # Multi-stage build for the app
-├── docker-compose.yml          # All services (MLflow, Prometheus, app, etc.)
-├── Makefile                    # Convenience commands
-├── mlflow.db                   # SQLite backend (created on first run)
-├── prometheus/                 # Prometheus config & binaries
-├── node_exporter/              # System metrics exporter
-├── elasticsearch_logger.py     # Optional Elasticsearch logging integration
-└── tests/                      # Unit & integration tests
+export ELASTIC_PASSWORD=your-password
+docker compose up -d   # Kibana → http://localhost:5601
 ```
-TeardownStop and remove everything cleanly:
-```Bash
-make down
-# or: docker compose down -v --remove-orphans
+
+## Example request
+
+```bash
+curl -X POST http://127.0.0.1:8001/predict \
+  -H "Content-Type: application/json" \
+  -d @data.json
 ```
-Next Steps & Improvements
 
-Replace SQLite with PostgreSQL + S3/MinIO for production storage.
+## Project structure
 
-Add model drift detection (e.g., Evidently AI integration).
+```
+├── model_pipeline.py      # data preparation, training, evaluation
+├── main.py                # CLI entry point (--prepare / --train / --evaluate), MLflow logging
+├── app.py                 # FastAPI service
+├── streamlit_app.py       # Streamlit demo
+├── db_utils.py            # prediction history (SQLite)
+├── elasticsearch_*.py     # log shipping to Elasticsearch
+├── tests/                 # pytest suite
+├── Makefile               # all commands
+├── Dockerfile, docker-compose.yml, supervisord.conf
+└── churn_modelling.csv    # dataset
+```
 
-Deploy to Kubernetes (Helm chart ready in /k8s).
+MLflow runs, local databases and virtual environments are created on first run and are not tracked in git.
 
-Add authentication to MLflow UI and API.
+## Author
 
-Integrate GitHub Actions for automated retraining.
-
-Contributing
-
-Contributions are very welcome! Feel free to:
-
-Open issues for bugs or feature requests.
-
-Submit pull requests (new models, monitoring improvements, etc.).
-
-Improve documentation or add new examples.
-
-Please follow the standard GitHub Flow.
-
-License
-
-This project is licensed under the MIT License – see the LICENSE file for details.
-
-Made with ❤️ by Ghaith Saidani
-
-⭐ Star this repo if it helped you level up your MLOps game!
+**Ghaith Saidani** — Data Scientist & AI Engineer · [Portfolio](https://ghaith-saidani.github.io/) · [LinkedIn](https://www.linkedin.com/in/ghaith-saidani)
